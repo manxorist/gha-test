@@ -5,10 +5,9 @@ on:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-
 jobs:
   build:
-    timeout-minutes: 120
+    timeout-minutes: 60
 
     strategy:
       fail-fast: false
@@ -43,26 +42,19 @@ jobs:
       shell: cpa.sh {0} --sync-files none
       run: |
         sudo pkg set-property flush-content-cache-on-success true
-    - name: Sync files to VM
-      shell: cpa.sh {0} --sync-files runner-to-vm
-      run: true
-    - name: Info
-      shell: cpa.sh {0} --sync-files none
-      run: |
-        sudo df -h
-        sudo zpool list
-        sudo zfs list
-        sudo zpool status
-        sudo zfs get compression,compressratio rpool
     - name: Update system
       if: matrix.current
       shell: cpa.sh {0} --sync-files none
       run: |
-        sudo pkg update --accept
+        sudo pkg update --accept --require-new-be
     - name: Reboot VM
       if: matrix.current
       shell: cpa.sh {0} --sync-files none --reboot
       run: true
+    - name: Cleanup boot environments
+      shell: cpa.sh {0} --sync-files none
+      run: |
+        sudo /usr/sbin/beadm list -H | tr ';' ' ' | grep -v ' NR ' | awk '{print $1;}' | xargs -n 1 sudo /usr/sbin/beadm destroy -F
     - name: Cleanup pkg files
       shell: cpa.sh {0} --sync-files none
       run: |
@@ -72,20 +64,7 @@ jobs:
       run: |
         sudo swap -d /dev/zvol/dsk/rpool/swap
         sudo zfs destroy rpool/swap
-    - name: Cleanup boot environments
-      shell: cpa.sh {0} --sync-files none
-      run: |
-        sudo /usr/sbin/beadm list -H
-        sudo /usr/sbin/beadm list -H | tr ';' ' ' | grep -v ' NR ' | awk '{print $1;}' | xargs -n 1 sudo /usr/sbin/beadm destroy -F
-    - name: Info
-      shell: cpa.sh {0} --sync-files none
-      run: |
-        sudo df -h
-        sudo zpool list
-        sudo zfs list
-        sudo zpool status
-        sudo zfs get compression,compressratio rpool
-    - name: Install dependencies
+    - name: Install build-essential
       shell: cpa.sh {0} --sync-files none
       run: |
         sudo pkg purge-history
@@ -93,36 +72,22 @@ jobs:
         sudo pkg purge-history
         sudo pkg install --accept developer/illumos-closed developer/opensolaris/osnet 
         sudo pkg purge-history
+        sudo pkg install --accpet developer/java/junit developer/java/openjdk8 runtime/java/openjdk21
+        sudo pkg purge-history
         sudo pkg install --accept data/docbook text/texinfo 
         sudo pkg purge-history
         sudo pkg install --accept metapackages/build-essential
         sudo pkg purge-history
-        sudo pkg install --accept developer/versioning/subversion developer/versioning/git
-        sudo pkg purge-history
-        sudo pkg install --accept text/gawk developer/build/gnu-make developer/build/pkg-config developer/build/autoconf developer/build/autoconf-archive developer/build/automake developer/build/libtool library/libtool/libltdl developer/build/help2man developer/documentation-tool/doxygen
-        sudo pkg purge-history
-        sudo pkg install --accept audio/mpg123 library/libogg library/libvorbis codec/flac library/libsndfile library/sdl2 library/audio/pulseaudio
-        sudo pkg purge-history
-    - name: Info
+    - name: Install dependencies
       shell: cpa.sh {0} --sync-files none
       run: |
-        sudo df -h
-        sudo zpool list
-        sudo zfs list
-        sudo zpool status
-        sudo zfs get compression,compressratio rpool
+        sudo pkg install --accept developer/versioning/subversion developer/versioning/git
+        sudo pkg install --accept text/gawk developer/build/gnu-make developer/build/pkg-config developer/build/autoconf developer/build/autoconf-archive developer/build/automake developer/build/libtool library/libtool/libltdl developer/build/help2man developer/documentation-tool/doxygen
+        sudo pkg install --accept audio/mpg123 library/libogg library/libvorbis codec/flac library/libsndfile library/sdl2 library/audio/pulseaudio
     - name: Cleanup pkg files
       shell: cpa.sh {0} --sync-files none
       run: |
         sudo pkg purge-history
-    - name: Info
-      shell: cpa.sh {0} --sync-files none
-      run: |
-        sudo df -h
-        sudo zpool list
-        sudo zfs list
-        sudo zpool status
-        sudo zfs get compression,compressratio rpool
-    - name: Reboot VM
-      shell: cpa.sh {0} --sync-files none --reboot
+    - name: Sync files to VM
+      shell: cpa.sh {0} --sync-files runner-to-vm
       run: true
