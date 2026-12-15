@@ -72,7 +72,7 @@ jobs:
         sudo pkg purge-history
         sudo pkg install --accept developer/illumos-closed developer/opensolaris/osnet 
         sudo pkg purge-history
-        sudo pkg install --accpet developer/java/junit developer/java/openjdk8 runtime/java/openjdk21
+        sudo pkg install --accept developer/java/junit developer/java/openjdk8 runtime/java/openjdk21
         sudo pkg purge-history
         sudo pkg install --accept data/docbook text/texinfo 
         sudo pkg purge-history
